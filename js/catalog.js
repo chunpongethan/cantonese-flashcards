@@ -39,5 +39,7 @@ export function englishWords() {
 // Enabled categories that have at least one English word.
 export function englishCategories() {
   const words = englishWords();
-  return [EN_CLASS_CAT, ...enabledCategories()].filter(c => words.some(w => w.cat === c.id));
+  const off = store.settings().catsOff || [];
+  const classCat = off.includes(EN_CLASS_CAT.id) ? [] : [EN_CLASS_CAT];
+  return [...classCat, ...enabledCategories()].filter(c => words.some(w => w.cat === c.id));
 }

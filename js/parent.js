@@ -3,7 +3,8 @@ import { TOTAL_FORMS } from './monsters.js';
 import * as speech from './speech.js';
 import * as store from './store.js';
 import { h, pic } from './ui.js';
-import { allWords, allCategories, categoryOptions } from './catalog.js';
+import { allWords, allCategories, categoryOptions, englishWords } from './catalog.js';
+import { EN_CLASS_CAT } from './english-lessons.js';
 import * as sync from './sync.js';
 import { reportScreen, SECTIONS } from './report.js';
 
@@ -138,21 +139,38 @@ export function parentCorner({ show, leave, applySettings }) {
   }));
 
   // ----- Categories -----
-  const catBox = h('div', { class: 'p-cats' });
+  // 👁️ Word categories: hidden ones leave every category picker and "全部" rounds.
+  const catBox = h('div', {});
   const renderCats = () => {
-    const off = new Set(store.settings().catsOff);
-    const cats = allCategories();
+    const off = new Set(store.settings().catsOff || []);
+    const zhCats = allCategories();
     const words = allWords();
-    catBox.replaceChildren(...cats.map(c => {
-      const count = words.filter(w => w.cat === c.id).length;
-      const box = h('input', { type: 'checkbox', checked: !off.has(c.id) });
-      box.addEventListener('change', () => {
-        if (box.checked) off.delete(c.id); else off.add(c.id);
-        if (cats.every(x => off.has(x.id))) { off.delete(c.id); box.checked = true; return; }
-        store.setSetting('catsOff', [...off]);
+    const enWords = englishWords();
+    // Chinese games need one category on; English games need one category with English words on.
+    const stillPlayable = nextOff => {
+      const zhOn = zhCats.filter(c => !nextOff.has(c.id));
+      const enOn = [EN_CLASS_CAT, ...zhOn].filter(c => !nextOff.has(c.id) && enWords.some(w => w.cat === c.id));
+      return zhOn.length > 0 && enOn.length > 0;
+    };
+    const row = (c, label, count) => {
+      const on = !off.has(c.id);
+      const input = h('input', { type: 'checkbox', checked: on });
+      input.addEventListener('change', () => {
+        const next = new Set(off);
+        if (input.checked) next.delete(c.id); else next.add(c.id);
+        if (!stillPlayable(next)) { input.checked = true; alert('最少要留一個中文類別同一個有英文嘅類別。'); return; }
+        store.setSetting('catsOff', [...next]);
+        renderCats();
       });
-      return h('label', { class: 'p-cat' }, box, `${c.emoji} ${c.name} (${count})`);
-    }));
+      return h('label', { class: 'p-row p-show-game' },
+        h('span', {}, `${c.emoji} ${label}`, h('span', { class: 'r-sub' }, on ? `　${count} 個字` : '　已隱藏')), input);
+    };
+    catBox.replaceChildren(
+      h('p', { class: 'p-muted' }, '熄咗嘅類別唔會喺揀類別嗰度出現，「全部」都唔會出佢嘅字（翻翻卡、聽聽揀揀、配對、寫字、Spelling、讀音）。'),
+      h('div', { class: 'p-limit-title' }, '中文同英文都用'),
+      ...zhCats.map(c => row(c, c.name, words.filter(w => w.cat === c.id).length)),
+      h('div', { class: 'p-limit-title' }, '只用喺 English'),
+      row(EN_CLASS_CAT, EN_CLASS_CAT.en, enWords.filter(w => w.cat === EN_CLASS_CAT.id).length));
   };
   renderCats();
 
@@ -203,6 +221,7 @@ export function parentCorner({ show, leave, applySettings }) {
         h('div', { class: 'p-row' }, '拼字遊戲：最長幾多個字母', spellSeg),
         h('p', { class: 'p-muted' }, '≤4：cat、dog、milk…　≤6：apple、flower…　全部：watermelon…')),
       section('👁️ 顯示邊啲部分', sectionSwitches()),
+      section('👁️ 顯示邊啲字卡類別', catBox),
       section('⏱️ 每日回合上限', roundLimits()),
       section('🔢 數學',
         h('div', { class: 'p-row' }, '最多幾位數', digitSeg),
@@ -211,7 +230,6 @@ export function parentCorner({ show, leave, applySettings }) {
         opToggle('➖ 減數', 'mathSub', 'mathAdd')),
       section('🎁 禮物', giftsUI.el),
       section('✏️ 自己加字', customWords(renderCats)),
-      section('📚 字卡類別', catBox),
       section('📊 進度', progressLine, reset),
       h('p', { class: 'p-foot' }, '小貼士：每日玩 5–10 分鐘就夠。錯咗會自動多啲出現。'),
     )));
