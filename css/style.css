@@ -792,6 +792,27 @@ button:active { transform: scale(.96); }
 .p-limit-reset-all { text-align: right; margin-bottom: 4px; }
 .p-limit-reset-all .p-btn:disabled { opacity: .45; }
 
+/* ---------- 🎤 Pronunciation ---------- */
+.say-stage { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.say-card {
+  background: #fff; border-radius: 28px; box-shadow: var(--shadow); padding: 16px 20px; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; border: 5px solid transparent;
+}
+.say-card.correct { border-color: var(--good); background: #E8F5E9; }
+.say-controls { display: flex; align-items: center; gap: 28px; }
+.say-mic {
+  width: 120px; height: 120px; border-radius: 50%;
+  background: #EC407A; color: #fff; font-size: 58px;
+  box-shadow: 0 8px 0 #AD1457, 0 14px 24px rgba(0, 0, 0, .15);
+}
+.say-mic.listening { animation: pulse 0.9s ease-in-out infinite; background: #E53935; box-shadow: 0 0 0 10px rgba(229, 57, 53, .25), 0 8px 0 #B71C1C; }
+.say-heard { min-height: 2.6em; font-size: 22px; text-align: center; color: var(--ink); padding: 0 8px; }
+.say-heard.good { color: #2E7D32; }
+.say-heard.bad { color: #C62828; }
+.say-note { font-size: 14px; color: #8D6E63; text-align: center; margin: 8px 4px 0; }
+.subject-list { gap: 12px; }
+.subject-tile { min-height: 104px; padding: 14px 20px; }
+
 /* ---------- Learning report ---------- */
 :root {
   --r-series: #3D7FD6;      /* single data hue for meters and bars */

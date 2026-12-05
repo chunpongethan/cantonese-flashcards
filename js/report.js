@@ -16,6 +16,7 @@ export const SECTIONS = [
     ['en-spell', 'Spelling'], ['en-fill', 'Fill In'], ['en-clock', 'Clock & Numbers'],
   ] },
   { key: 'math', name: '🔢 數學', games: [['maths', '加數・減數']] },
+  { key: 'say', name: '🎤 讀音', games: [['zh-say', '中文讀音'], ['en-say', 'English 讀音']] },
 ];
 
 const PERIODS = [[1, '今日'], [7, '7 日'], [30, '30 日']];
@@ -48,6 +49,10 @@ function totalsFor(days) {
 
 // What a stats id is, and which section it belongs to.
 function describe(id) {
+  if (id.startsWith('say-')) {
+    const inner = describe(id.slice(4));
+    return inner && { section: 'say', label: `🎤 ${inner.label}` };
+  }
   if (id.startsWith('math-')) {
     const [, op, d] = id.match(/^math-([+-])-(\d)d$/) || [];
     return op ? { section: 'math', label: `${op === '+' ? '加數' : '減數'}（${d} 位數）` } : null;
@@ -76,7 +81,7 @@ function describe(id) {
 
 // Items answered at least twice and right less than 80% of the time, weakest first.
 function needsPractice() {
-  const out = { zh: [], en: [], math: [] };
+  const out = { zh: [], en: [], math: [], say: [] };
   for (const [id, s] of Object.entries(store.allStats())) {
     const tries = (s.right || 0) + (s.wrong || 0);
     if (tries < 2 || !s.wrong) continue;

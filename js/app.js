@@ -14,6 +14,7 @@ import * as matchMode from './modes/match.js';
 import * as traceMode from './modes/trace.js';
 import * as mathsMode from './modes/maths.js';
 import * as spellMode from './modes/spell.js';
+import * as sayMode from './modes/say.js';
 import * as radicalMode from './modes/radical.js';
 import * as fillMode from './modes/fill.js';
 import { RADICAL_CHARS, FILL_ITEMS } from './lessons.js';
@@ -132,6 +133,7 @@ const SUBJECTS = [
   { key: 'zh', name: '中文', sub: '認字・寫字', icon: '📖', color: '#FF8A65', speak: () => say('中文'), open: () => chooseChinese() },
   { key: 'en', name: 'English', sub: 'Words・Spelling', icon: '🔤', color: '#26A69A', speak: () => sayEn('English'), open: () => chooseEnglish() },
   { key: 'math', name: '數學', sub: '加數・減數', icon: '🔢', color: '#FFB300', speak: () => say('數學'), open: () => chooseMaths() },
+  { key: 'say', name: '讀音', sub: '讀出嚟・Say it', icon: '🎤', color: '#EC407A', speak: () => say('讀音挑戰'), open: () => chooseSay() },
 ];
 
 function home() {
@@ -171,9 +173,9 @@ function home() {
 }
 
 // A screen listing one subject's games as big tiles.
-function gameList(title, modes, onPick, lang = 'zh') {
+function gameList(title, modes, onPick, lang = 'zh', idFor = key => gameId(key, lang)) {
   const tiles = Object.entries(modes).map(([key, m]) => {
-    const game = gameId(key, lang);
+    const game = idFor(key);
     const open = store.canPlay(game);
     return h('button', {
       class: `mode-tile ${open ? '' : 'locked'}`,
@@ -229,9 +231,16 @@ function backBar(onBack, middle = null, right = null, icon = '🏠') {
 }
 
 // ---------- Category picker ----------
+// Pronunciation game, one per language.
+const SAY_MODES = {
+  zh: { name: '讀出嚟', icon: '🎤', color: '#EC407A', mod: sayMode },
+  en: { name: 'Say It', icon: '🎤', color: '#7E57C2', mod: sayMode },
+};
+const modeInfo = (modeKey, lang) => (modeKey === 'say' ? SAY_MODES[lang === 'en' ? 'en' : 'zh'] : (lang === 'en' ? EN_MODES : MODES)[modeKey]);
+
 function chooseCategory(modeKey, lang = 'zh') {
   const en = lang === 'en';
-  const m = en ? EN_MODES[modeKey] : MODES[modeKey];
+  const m = modeInfo(modeKey, lang);
   let cats = en ? englishCategories() : enabledCategories();
   if (modeKey === 'spell') {
     const ok = spellWords(englishWords());
@@ -251,7 +260,7 @@ function chooseCategory(modeKey, lang = 'zh') {
     }, h('div', { class: 'cat-icon' }, c.emoji), h('div', { class: 'cat-name' }, en ? c.en : c.name))),
   ];
   show(h('div', { class: 'screen' },
-    backBar(en ? chooseEnglish : chooseChinese, h('div', { class: 'title' }, `${m.icon} ${m.name}`), null, '⬅️'),
+    backBar(modeKey === 'say' ? chooseSay : en ? chooseEnglish : chooseChinese, h('div', { class: 'title' }, `${m.icon} ${m.name}`), null, '⬅️'),
     h('div', { class: 'body' }, h('div', { class: 'cat-grid' }, tiles)),
   ));
 }
@@ -294,6 +303,24 @@ function startMaths(op) {
   playScreen('maths', mathsMode, { op, words: [], pool: [] }, () => startMaths(op));
 }
 
+// ---------- 🎤 讀音挑戰: pick 中文 or English ----------
+function chooseSay() {
+  if (!sayMode.recognitionSupported()) {
+    show(h('div', { class: 'screen' },
+      backBar(home, h('div', { class: 'title' }, '🎤 讀音挑戰')),
+      h('div', { class: 'body' },
+        h('div', { class: 'notice' }, '🎤', h('p', {}, '呢個瀏覽器聽唔到聲音。'), h('p', { class: 'say-note' }, '請用 iPhone 嘅 Safari，或者 Android 嘅 Chrome 打開。')))));
+    say('呢個瀏覽器聽唔到聲音，請用 Safari 或者 Chrome。');
+    return;
+  }
+  gameList('🎤 讀音挑戰', SAY_MODES, (key, m) => {
+    if (key === 'en') sayEn(m.name); else say(m.name);
+    chooseCategory('say', key);
+  }, 'zh', key => `${key}-say`);
+  document.querySelector('.game-list .body')?.append(
+    h('p', { class: 'say-note' }, '家長須知：讀音用手機內置嘅語音識別（iPhone 用 Apple、Android 用 Google），錄音會經佢哋處理。第一次會問用唔用麥克風，請撳「允許」。'));
+}
+
 // ---------- English: pick a game ----------
 function chooseEnglish() {
   gameList('🔤 English', EN_MODES, (key, m) => {
@@ -305,7 +332,7 @@ function chooseEnglish() {
 // ---------- Game ----------
 function startGame(modeKey, catId, lang = 'zh') {
   if (!store.canPlay(gameId(modeKey, lang))) { blocked(lang); return; }
-  const m = (lang === 'en' ? EN_MODES : MODES)[modeKey];
+  const m = modeInfo(modeKey, lang);
   let words = lang === 'en' ? englishWords() : allWords();
   if (modeKey === 'spell') words = spellWords(words);
   const cats = (lang === 'en' ? englishCategories() : enabledCategories()).map(c => c.id);
@@ -316,7 +343,7 @@ function startGame(modeKey, catId, lang = 'zh') {
   if (!pool.length) { home(); return; }
   let size = store.settings().roundSize;
   if (modeKey === 'trace') size = Math.min(size, 4);
-  if (modeKey === 'spell') size = Math.min(size, 5);
+  if (modeKey === 'spell' || modeKey === 'say') size = Math.min(size, 5);
   const round = store.pickRound(pool, Math.min(size, pool.length));
   playScreen(modeKey, m.mod, { words: round, pool: words, lang }, () => startGame(modeKey, catId, lang));
 }
@@ -345,6 +372,8 @@ function playScreen(modeKey, mod, extra, replay) {
     speak: text => (token === gameToken ? speech.speak(text, { lang: extra.lang }) : Promise.resolve()),
     say: w => (token === gameToken ? speech.speak(w.say || w.char, { lang: w.lang }) : Promise.resolve()),
     praise: () => pickOne(extra.lang === 'en' ? PRAISE_EN : PRAISE),
+    stopSpeech: () => speech.cancel(),
+    reportMicError: err => toast(err === 'not-allowed' || err === 'service-not-allowed' ? '🎤 未有權用咪：請喺瀏覽器設定允許麥克風' : `🎤 用唔到咪（${err}）`),
     confetti,
     wiggle,
     level: id => store.rightCount(id),

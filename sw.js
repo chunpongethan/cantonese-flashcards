@@ -1,6 +1,6 @@
 // Offline support: app files are cached up front; fonts, Hanzi Writer and
 // stroke data are cached the first time they load.
-const VERSION = 'v21';
+const VERSION = 'v22';
 const APP_CACHE = `app-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 
@@ -28,6 +28,7 @@ const APP_FILES = [
   'js/modes/trace.js',
   'js/modes/maths.js',
   'js/modes/spell.js',
+  'js/modes/say.js',
   'js/modes/radical.js',
   'js/modes/fill.js',
   'js/lessons.js',
