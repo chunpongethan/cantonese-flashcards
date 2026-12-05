@@ -783,6 +783,10 @@ button:active { transform: scale(.96); }
 .subject-tile { position: relative; }
 .subject-tile .round-badge { top: 10px; right: 12px; }
 .mode-tile.locked { filter: grayscale(.85); opacity: .55; }
+.p-show-group { border-top: 1px solid #F3EDEA; padding: 4px 0; }
+.p-show-section { font-weight: 700; }
+.p-show-game { padding: 4px 0 4px 26px; font-size: 16px; }
+.p-show-game.off { opacity: .45; }
 .p-limit-all { font-weight: 700; }
 .p-limit-group { border-top: 1px solid #F3EDEA; padding-top: 6px; margin-top: 4px; }
 .p-limit-title { font-weight: 700; font-size: 15px; margin: 4px 0; }

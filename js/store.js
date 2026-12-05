@@ -27,6 +27,7 @@ const defaults = () => ({
     spellMax: 4,       // longest English word in the spelling game (4, 6, or 10 = all)
     roundLimits: {},   // game id (zh-pick, en-spell, maths…) -> most rounds per day (0/missing = no limit)
     hiddenSubjects: [], // home-screen sections the parent has hidden: zh, en, math, say
+    hiddenGames: [],   // individual games the parent has hidden (zh-flip, en-spell, en-say…)
   },
   stars: 0,            // the star bank balance
   daily: { date: '', earned: 0, lost: 0 }, // today's stars earned and lost in games

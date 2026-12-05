@@ -6,6 +6,7 @@ import * as store from './store.js';
 import { h, wiggle, confetti, pickOne } from './ui.js';
 import { allWords, enabledCategories, englishWords, englishCategories } from './catalog.js';
 import { parentCorner } from './parent.js';
+import { SECTIONS as GAME_SECTIONS } from './report.js';
 import { starBank } from './bank.js';
 import * as sync from './sync.js';
 import * as flipMode from './modes/flip.js';
@@ -142,7 +143,9 @@ function home() {
 
   // Sections the parent has hidden don't show (at least one always stays).
   const hidden = store.settings().hiddenSubjects || [];
-  const visible = SUBJECTS.filter(sj => !hidden.includes(sj.key));
+  const hiddenGames = store.settings().hiddenGames || [];
+  const hasGame = key => (GAME_SECTIONS.find(sec => sec.key === key)?.games || []).some(([g]) => !hiddenGames.includes(g));
+  const visible = SUBJECTS.filter(sj => !hidden.includes(sj.key) && hasGame(sj.key));
   const subjects = (visible.length ? visible : SUBJECTS).map(sj => h('button', {
     class: `subject-tile s-${sj.key}`,
     style: { background: sj.color },
@@ -177,7 +180,8 @@ function home() {
 
 // A screen listing one subject's games as big tiles.
 function gameList(title, modes, onPick, lang = 'zh', idFor = key => gameId(key, lang)) {
-  const tiles = Object.entries(modes).map(([key, m]) => {
+  const hiddenGames = store.settings().hiddenGames || [];
+  const tiles = Object.entries(modes).filter(([key]) => !hiddenGames.includes(idFor(key))).map(([key, m]) => {
     const game = idFor(key);
     const open = store.canPlay(game);
     return h('button', {

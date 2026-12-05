@@ -224,21 +224,51 @@ const SECTION_LIST = [
 
 function sectionSwitches() {
   const box = h('div', {});
+  // How many games the child could still open with these settings.
+  const visibleGames = (hiddenSubjects, hiddenGames) => SECTIONS
+    .filter(sec => !hiddenSubjects.has(sec.key))
+    .reduce((n, sec) => n + sec.games.filter(([g]) => !hiddenGames.has(g)).length, 0);
+
   const render = () => {
-    const hidden = new Set(store.settings().hiddenSubjects || []);
+    const hiddenSubjects = new Set(store.settings().hiddenSubjects || []);
+    const hiddenGames = new Set(store.settings().hiddenGames || []);
+    const keepOne = () => alert('最少要留一個遊戲俾小朋友玩。');
+
+    const sectionRow = (key, name) => {
+      const on = !hiddenSubjects.has(key);
+      const input = h('input', { type: 'checkbox', checked: on });
+      input.addEventListener('change', () => {
+        const next = new Set(hiddenSubjects);
+        if (input.checked) next.delete(key); else next.add(key);
+        if (!visibleGames(next, hiddenGames)) { input.checked = true; keepOne(); return; }
+        store.setSetting('hiddenSubjects', [...next]);
+        render();
+      });
+      return h('label', { class: 'p-row p-show-section' }, h('span', {}, name, on ? null : h('span', { class: 'r-sub' }, '　已隱藏')), input);
+    };
+
+    const gameRow = (g, name, sectionOn) => {
+      const on = !hiddenGames.has(g);
+      const input = h('input', { type: 'checkbox', checked: on, disabled: !sectionOn });
+      input.addEventListener('change', () => {
+        const next = new Set(hiddenGames);
+        if (input.checked) next.delete(g); else next.add(g);
+        if (!visibleGames(hiddenSubjects, next)) { input.checked = true; keepOne(); return; }
+        store.setSetting('hiddenGames', [...next]);
+        render();
+      });
+      return h('label', { class: `p-row p-show-game ${sectionOn ? '' : 'off'}` }, h('span', {}, name, on ? null : h('span', { class: 'r-sub' }, '　已隱藏')), input);
+    };
+
     box.replaceChildren(
-      h('p', { class: 'p-muted' }, '熄咗嘅部分唔會喺主畫面出現。紀錄會保留，再開返就見到。'),
+      h('p', { class: 'p-muted' }, '熄咗嘅部分或者遊戲唔會出現。一個部分入面全部遊戲都熄咗，主畫面就唔會見到嗰個部分。紀錄會保留。'),
       ...SECTION_LIST.map(([key, name]) => {
-        const on = !hidden.has(key);
-        const box2 = h('input', { type: 'checkbox', checked: on });
-        box2.addEventListener('change', () => {
-          const next = new Set(store.settings().hiddenSubjects || []);
-          if (box2.checked) next.delete(key); else next.add(key);
-          if (next.size >= SECTION_LIST.length) { box2.checked = true; alert('最少要留一個部分。'); return; }
-          store.setSetting('hiddenSubjects', [...next]);
-          render();
-        });
-        return h('label', { class: 'p-row' }, h('span', {}, name, on ? null : h('span', { class: 'r-sub' }, '　已隱藏')), box2);
+        const sec = SECTIONS.find(x => x.key === key);
+        const sectionOn = !hiddenSubjects.has(key);
+        const games = sec && sec.games.length > 1 ? sec.games : [];
+        return h('div', { class: 'p-show-group' },
+          sectionRow(key, name),
+          games.map(([g, gname]) => gameRow(g, gname, sectionOn)));
       }));
   };
   render();
