@@ -202,6 +202,7 @@ export function parentCorner({ show, leave, applySettings }) {
       section('🔤 English',
         h('div', { class: 'p-row' }, '拼字遊戲：最長幾多個字母', spellSeg),
         h('p', { class: 'p-muted' }, '≤4：cat、dog、milk…　≤6：apple、flower…　全部：watermelon…')),
+      section('👁️ 顯示邊啲部分', sectionSwitches()),
       section('⏱️ 每日回合上限', roundLimits()),
       section('🔢 數學',
         h('div', { class: 'p-row' }, '最多幾位數', digitSeg),
@@ -214,6 +215,34 @@ export function parentCorner({ show, leave, applySettings }) {
       section('📊 進度', progressLine, reset),
       h('p', { class: 'p-foot' }, '小貼士：每日玩 5–10 分鐘就夠。錯咗會自動多啲出現。'),
     )));
+}
+
+// 👁️ Which home-screen sections the child can see.
+const SECTION_LIST = [
+  ['zh', '📖 中文'], ['en', '🔤 English'], ['math', '🔢 數學'], ['say', '🎤 讀音'],
+];
+
+function sectionSwitches() {
+  const box = h('div', {});
+  const render = () => {
+    const hidden = new Set(store.settings().hiddenSubjects || []);
+    box.replaceChildren(
+      h('p', { class: 'p-muted' }, '熄咗嘅部分唔會喺主畫面出現。紀錄會保留，再開返就見到。'),
+      ...SECTION_LIST.map(([key, name]) => {
+        const on = !hidden.has(key);
+        const box2 = h('input', { type: 'checkbox', checked: on });
+        box2.addEventListener('change', () => {
+          const next = new Set(store.settings().hiddenSubjects || []);
+          if (box2.checked) next.delete(key); else next.add(key);
+          if (next.size >= SECTION_LIST.length) { box2.checked = true; alert('最少要留一個部分。'); return; }
+          store.setSetting('hiddenSubjects', [...next]);
+          render();
+        });
+        return h('label', { class: 'p-row' }, h('span', {}, name, on ? null : h('span', { class: 'r-sub' }, '　已隱藏')), box2);
+      }));
+  };
+  render();
+  return box;
 }
 
 // ⏱️ Daily round limit for each game (0 = no limit).

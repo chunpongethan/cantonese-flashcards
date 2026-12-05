@@ -129,7 +129,7 @@ function splash() {
 }
 
 // ---------- Home: choose a subject ----------
-const SUBJECTS = [
+export const SUBJECTS = [
   { key: 'zh', name: '中文', sub: '認字・寫字', icon: '📖', color: '#FF8A65', speak: () => say('中文'), open: () => chooseChinese() },
   { key: 'en', name: 'English', sub: 'Words・Spelling', icon: '🔤', color: '#26A69A', speak: () => sayEn('English'), open: () => chooseEnglish() },
   { key: 'math', name: '數學', sub: '加數・減數', icon: '🔢', color: '#FFB300', speak: () => say('數學'), open: () => chooseMaths() },
@@ -140,7 +140,10 @@ function home() {
   const warn = speech.hasCantonese() ? null :
     h('div', { class: 'voice-warn' }, '🔇 呢部機未有廣東話聲音 — 請家長去「家長設定」睇睇');
 
-  const subjects = SUBJECTS.map(sj => h('button', {
+  // Sections the parent has hidden don't show (at least one always stays).
+  const hidden = store.settings().hiddenSubjects || [];
+  const visible = SUBJECTS.filter(sj => !hidden.includes(sj.key));
+  const subjects = (visible.length ? visible : SUBJECTS).map(sj => h('button', {
     class: `subject-tile s-${sj.key}`,
     style: { background: sj.color },
     onclick: () => { sfx.tap(); sj.speak(); sj.open(); },
